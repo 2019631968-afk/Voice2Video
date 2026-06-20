@@ -1,20 +1,32 @@
 # Voice2Video
 
-**Turn AI voiceovers into import-ready video assets for CapCut and Jianying workflows.**
+**Turn AI voiceovers and audio files into solid-color MP4 videos for Jianying / CapCut editing workflows.**
 
 [中文说明](./README.zh-CN.md)
 
-Voice2Video is a tiny native macOS app for creators who work with voiceovers, AI narration, short videos, and editing apps that are easier to feed with video files than raw audio files.
+Voice2Video is a native macOS utility for creators who need to move AI voiceovers, narration, or audio files into video-first editors such as **Jianying / CapCut**.
 
-Drop in an audio file. Pick a canvas. Export an MP4. Import it into your editor, detach the audio, and keep creating.
+The pain point is simple: many AI voice tools export audio files, while some creator workflows are smoother when the asset is imported as video first. Voice2Video wraps your audio in a clean solid-color MP4, so you can import it into Jianying / CapCut, continue editing, or detach/separate the audio inside the editor.
+
+It is built for short-video creators, AI voiceover users, narration-heavy workflows, course creators, podcast clippers, and anyone who needs a quick bridge from **audio file** to **editable video asset**.
 
 ![Voice2Video app window](./docs/assets/app-window-orange.png)
 
+## Download
+
+For normal users, download **`Voice2Video-v1.0.0-macOS.zip`** from the [latest Release](https://github.com/2019631968-afk/Voice2Video/releases/tag/v1.0.0).
+
+Do **not** download GitHub's auto-generated **Source code** zip/tar files if you only want to install the app. Those files are for developers.
+
+If macOS blocks the app the first time because it cannot verify the developer, right-click `配音转视频.app` and choose **Open**.
+
+If you use Codex, Claude Code, or Cursor Agent, you can also ask the Agent to follow this guide to download, install, and verify the app.
+
 ## Why It Exists
 
-Modern creators often generate narration with AI voice tools, podcast tools, or text-to-speech services. The output is usually an audio file. In some CapCut/Jianying workflows, getting that audio into the right track can be more annoying than it should be.
+Modern creators often generate narration with AI voice tools, podcast tools, or text-to-speech services. The output is usually an audio file. In some Jianying / CapCut workflows, getting that audio into the right track can be more annoying than it should be.
 
-Voice2Video turns that audio into a clean solid-color video asset, so you can import it as video and then detach the audio inside your editor.
+Voice2Video turns that audio into a clean solid-color video asset, so you can import it as video and then detach or separate the audio inside your editor.
 
 It is a small bridge for a very real creator workflow.
 
@@ -41,7 +53,7 @@ It is a small bridge for a very real creator workflow.
 ## Common Use Cases
 
 - Convert AI voiceover files into video assets before editing.
-- Prepare narration for CapCut/Jianying projects.
+- Prepare narration for Jianying / CapCut projects.
 - Create placeholder videos for podcast clips or spoken-word content.
 - Move audio into video-first editing pipelines.
 - Build short-video assets when the visual track is not important.
@@ -49,7 +61,7 @@ It is a small bridge for a very real creator workflow.
 
 ## Quick Start
 
-1. Download the latest release.
+1. Download `Voice2Video-v1.0.0-macOS.zip` from the Release page, not the Source code zip.
 2. Open `配音转视频.app`.
 3. Drag in an audio file, or click the drop area to choose one.
 4. Choose a ratio, output folder, and background color.
