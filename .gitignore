@@ -1,0 +1,29 @@
+.DS_Store
+*.swp
+*.swo
+
+# Build output
+App/build/
+dist/
+*.app/
+*.zip
+
+# Local media tests
+*.mp4
+*.mov
+*.wav
+*.m4a
+*.mp3
+*.aac
+*.flac
+*.aiff
+
+# Xcode / Swift local state
+.build/
+DerivedData/
+*.xcuserstate
+*.xcworkspace/xcuserdata/
+*.xcodeproj/xcuserdata/
+
+# Logs
+*.log
