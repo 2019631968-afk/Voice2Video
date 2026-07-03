@@ -3,6 +3,7 @@ import AppKit
 import UniformTypeIdentifiers
 import AVFoundation
 
+#if !TESTING
 @main
 struct AudioSeparatorApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
@@ -15,6 +16,7 @@ struct AudioSeparatorApp: App {
         .windowStyle(.hiddenTitleBar)
     }
 }
+#endif
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     static var pendingAudioURL: URL?
@@ -225,6 +227,9 @@ enum VideoBackgroundOption: String, CaseIterable, Identifiable {
 }
 
 struct ContentView: View {
+    @StateObject private var aiServiceManager = AIServiceManager()
+    @State private var appMode: AppMode = .video
+    @State private var aiWorkspaceStatus: AIWorkspaceStatus = .idle
     @State private var selectedAudioURL: URL?
     @State private var state: JobState = .idle
     @State private var isTargeted = false
@@ -265,7 +270,16 @@ struct ContentView: View {
             setAudio(url)
         }
         .onDrop(of: [.fileURL], isTargeted: $isTargeted) { providers in
-            handleDrop(providers)
+            appMode == .video ? handleDrop(providers) : false
+        }
+        .onChange(of: appMode) { mode in
+            guard mode == .voice else { return }
+            Task {
+                await aiServiceManager.start()
+            }
+        }
+        .onDisappear {
+            aiServiceManager.stop()
         }
         .animation(.easeOut(duration: 0.08), value: activeBackground)
     }
@@ -280,8 +294,7 @@ struct ContentView: View {
                 Spacer(minLength: verticalSafety)
 
                 VStack(spacing: 22) {
-                    header
-                        .padding(.leading, titleSafetyInset)
+                    header(titleSafetyInset: titleSafetyInset)
                     mainPanel
                 }
                 .frame(maxWidth: contentMaxWidth)
@@ -348,42 +361,116 @@ struct ContentView: View {
         isLightCanvas ? .black.opacity(isTargeted ? 0.22 : 0.10) : .white.opacity(isTargeted ? 0.38 : 0.15)
     }
 
-    private var header: some View {
-        HStack(alignment: .center) {
-            HStack(spacing: 13) {
-                Image(nsImage: NSApp.applicationIconImage)
-                    .resizable()
-                    .frame(width: 46, height: 46)
-                    .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
-                    .shadow(color: .black.opacity(0.28), radius: 14, x: 0, y: 8)
+    private func header(titleSafetyInset: CGFloat) -> some View {
+        ZStack {
+            HStack(alignment: .center) {
+                HStack(spacing: 13) {
+                    Image(nsImage: NSApp.applicationIconImage)
+                        .resizable()
+                        .frame(width: 46, height: 46)
+                        .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+                        .shadow(color: .black.opacity(0.28), radius: 14, x: 0, y: 8)
 
-                VStack(alignment: .leading, spacing: 0) {
                     Text("配音转视频")
                         .font(.system(size: 26, weight: .semibold, design: .rounded))
                         .foregroundStyle(primaryTextColor)
                 }
+                .padding(.leading, titleSafetyInset)
+
+                Spacer()
+
+                HStack(spacing: 8) {
+                    backgroundPaletteButton
+
+                    HStack(spacing: 8) {
+                        Circle()
+                            .fill(headerStatusColor)
+                            .frame(width: 8, height: 8)
+                        Text(headerStatusLabel)
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(primaryTextColor.opacity(0.78))
+                    }
+                    .padding(.horizontal, 13)
+                    .padding(.vertical, 8)
+                    .background((isLightCanvas ? Color.black.opacity(0.055) : Color.white.opacity(0.075)), in: Capsule())
+                    .overlay {
+                        Capsule().strokeBorder((isLightCanvas ? Color.black.opacity(0.08) : Color.white.opacity(0.10)), lineWidth: 1)
+                            .allowsHitTesting(false)
+                    }
+                }
             }
 
-            Spacer()
+            modePicker
+        }
+        .frame(height: 46)
+    }
 
-            backgroundPaletteButton
-
-            HStack(spacing: 8) {
-                Circle()
-                    .fill(statusColor)
-                    .frame(width: 8, height: 8)
-                Text(state.label)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(primaryTextColor.opacity(0.78))
-            }
-            .padding(.horizontal, 13)
-            .padding(.vertical, 8)
-            .background((isLightCanvas ? Color.black.opacity(0.055) : Color.white.opacity(0.075)), in: Capsule())
-            .overlay {
-                Capsule().strokeBorder((isLightCanvas ? Color.black.opacity(0.08) : Color.white.opacity(0.10)), lineWidth: 1)
-                    .allowsHitTesting(false)
+    private var modePicker: some View {
+        HStack(spacing: 3) {
+            ForEach(AppMode.allCases) { mode in
+                Button {
+                    appMode = mode
+                } label: {
+                    Text(mode.title)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(
+                            appMode == mode
+                                ? primaryTextColor
+                                : secondaryTextColor.opacity(0.88)
+                        )
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background {
+                            if appMode == mode {
+                                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                    .fill(
+                                        isLightCanvas
+                                            ? Color.black.opacity(0.10)
+                                            : Color.white.opacity(0.15)
+                                    )
+                                    .overlay {
+                                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                            .strokeBorder(
+                                                isLightCanvas
+                                                    ? Color.black.opacity(0.08)
+                                                    : Color.white.opacity(0.13),
+                                                lineWidth: 1
+                                            )
+                                    }
+                                    .shadow(
+                                        color: .black.opacity(0.10),
+                                        radius: 5,
+                                        x: 2,
+                                        y: 3
+                                    )
+                            }
+                        }
+                }
+                .buttonStyle(.plain)
             }
         }
+        .padding(3)
+        .frame(width: 210, height: 36)
+        .background(
+            isLightCanvas
+                ? Color.black.opacity(0.045)
+                : Color.white.opacity(0.065),
+            in: RoundedRectangle(cornerRadius: 11, style: .continuous)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                .strokeBorder(
+                    isLightCanvas
+                        ? Color.black.opacity(0.07)
+                        : Color.white.opacity(0.09),
+                    lineWidth: 1
+                )
+                .allowsHitTesting(false)
+        }
+        .disabled(state == .processing || aiWorkspaceStatus == .generating)
+        .animation(
+            .interactiveSpring(response: 0.22, dampingFraction: 0.86),
+            value: appMode
+        )
     }
 
     private var backgroundPaletteButton: some View {
@@ -573,15 +660,39 @@ struct ContentView: View {
     }
 
     private var mainPanel: some View {
-        VStack(spacing: 18) {
-            dropZone
-                .frame(maxWidth: .infinity)
-                .frame(height: 410)
+        Group {
+            if appMode == .voice {
+                AIVoicePanel(
+                    serviceManager: aiServiceManager,
+                    workspaceStatus: $aiWorkspaceStatus,
+                    cardFillColor: cardFillColor,
+                    cardStrokeColor: cardStrokeColor,
+                    primaryTextColor: primaryTextColor,
+                    secondaryTextColor: secondaryTextColor
+                ) { audioURL in
+                    setAudio(audioURL)
+                    appMode = .video
+                }
+            } else {
+                VStack(spacing: 18) {
+                    dropZone
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 410)
 
-            actionBar
+                    actionBar
+                }
+            }
         }
         .frame(maxWidth: contentMaxWidth)
         .frame(maxWidth: .infinity)
+    }
+
+    private var headerStatusLabel: String {
+        appMode == .voice ? aiWorkspaceStatus.label : state.label
+    }
+
+    private var headerStatusColor: Color {
+        appMode == .voice ? aiWorkspaceStatus.color : statusColor
     }
 
     private var actionBar: some View {

@@ -27,7 +27,7 @@ swiftc \
   -target arm64-apple-macos13.0 \
   -parse-as-library \
   -O \
-  "$ROOT/Sources/main.swift" \
+  "$ROOT"/Sources/*.swift \
   -o "$APP_DIR/Contents/MacOS/$APP_NAME" \
   -framework SwiftUI \
   -framework AppKit \
@@ -37,6 +37,8 @@ swiftc \
   -framework CoreMedia
 
 chmod +x "$APP_DIR/Contents/MacOS/$APP_NAME"
+"$ROOT/Scripts/bundle_ai_runtime.sh" \
+  "$APP_DIR/Contents/Resources/AIService"
 codesign --force --deep --sign - "$APP_DIR" >/dev/null
 
 rm -rf "$OUTPUTS/$APP_NAME.app"
@@ -44,7 +46,7 @@ rm -rf "$OUTPUTS/音频分离.app"
 cp -R "$APP_DIR" "$OUTPUTS/$APP_NAME.app"
 cp "$BUILD_DIR/AppIcon-preview.png" "$OUTPUTS/AppIcon-preview.png"
 
-if [ -d "/Users/lijihua/Desktop" ]; then
+if [ "${INSTALL_DESKTOP:-1}" = "1" ] && [ -d "/Users/lijihua/Desktop" ]; then
   rm -rf "/Users/lijihua/Desktop/音频分离.app"
   rm -rf "$DESKTOP_APP"
   cp -R "$OUTPUTS/$APP_NAME.app" "$DESKTOP_APP"
